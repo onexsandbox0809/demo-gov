@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/flow.js": {
+      "includeFiles": "assets/**",
+      "maxDuration": 10
+    }
+  }
+}

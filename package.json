@@ -1,0 +1,13 @@
+{
+  "name": "egov-waba-flow",
+  "version": "1.0.0",
+  "description": "Dynamic WhatsApp Flow demo for e-Governance: 5 departments, bill payment, grievance, scheme eligibility, status and FAQs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "keys": "node scripts/generate-keys.js",
+    "test": "node scripts/simulate.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

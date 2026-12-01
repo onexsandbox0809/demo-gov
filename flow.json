@@ -1,0 +1,797 @@
+{
+  "version": "7.1",
+  "data_api_version": "3.0",
+  "routing_model": {
+    "DEPARTMENT": [
+      "SERVICES"
+    ],
+    "SERVICES": [
+      "LOOKUP",
+      "GRIEVANCE",
+      "ELIGIBILITY",
+      "FAQ_LIST"
+    ],
+    "LOOKUP": [
+      "BILL_DETAILS",
+      "RESULT"
+    ],
+    "GRIEVANCE": [
+      "RESULT"
+    ],
+    "ELIGIBILITY": [
+      "RESULT"
+    ],
+    "FAQ_LIST": [
+      "FAQ_ANSWER"
+    ],
+    "BILL_DETAILS": [],
+    "RESULT": [],
+    "FAQ_ANSWER": []
+  },
+  "screens": [
+    {
+      "id": "DEPARTMENT",
+      "title": "Department Selection",
+      "data": {
+        "departments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "image": {
+                "type": "string"
+              },
+              "alt-text": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "electricity",
+              "title": "Electricity Board",
+              "description": "Pay electricity bill, report power outage",
+              "image": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+              "alt-text": "Electricity Board logo"
+            }
+          ]
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextSubheading",
+            "text": "Select a department"
+          },
+          {
+            "type": "RadioButtonsGroup",
+            "name": "department",
+            "label": "Departments",
+            "required": true,
+            "data-source": "${data.departments}"
+          },
+          {
+            "type": "Footer",
+            "label": "Continue",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "op": "select_department",
+                "department_id": "${form.department}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "SERVICES",
+      "title": "Select Service",
+      "data": {
+        "department_id": {
+          "type": "string",
+          "__example__": "electricity"
+        },
+        "department_name": {
+          "type": "string",
+          "__example__": "Electricity Board"
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "image": {
+                "type": "string"
+              },
+              "alt-text": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "pay_bill",
+              "title": "Pay Electricity Bill",
+              "description": "View dues and pay instantly"
+            }
+          ]
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextSubheading",
+            "text": "${data.department_name}"
+          },
+          {
+            "type": "RadioButtonsGroup",
+            "name": "service",
+            "label": "What would you like to do?",
+            "required": true,
+            "data-source": "${data.services}"
+          },
+          {
+            "type": "Footer",
+            "label": "Continue",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "op": "select_service",
+                "department_id": "${data.department_id}",
+                "service_id": "${form.service}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "LOOKUP",
+      "title": "Enter Details",
+      "data": {
+        "op": {
+          "type": "string",
+          "__example__": "fetch_bill"
+        },
+        "department_id": {
+          "type": "string",
+          "__example__": "electricity"
+        },
+        "service_id": {
+          "type": "string",
+          "__example__": "pay_bill"
+        },
+        "heading": {
+          "type": "string",
+          "__example__": "Pay Electricity Bill"
+        },
+        "helper": {
+          "type": "string",
+          "__example__": "Your consumer number is printed on the top of your bill."
+        },
+        "input_label": {
+          "type": "string",
+          "__example__": "Consumer number"
+        },
+        "button_label": {
+          "type": "string",
+          "__example__": "Fetch bill"
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "${data.heading}"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.helper}"
+          },
+          {
+            "type": "TextInput",
+            "name": "reference_no",
+            "label": "${data.input_label}",
+            "input-type": "text",
+            "required": true,
+            "min-chars": 4,
+            "max-chars": 30
+          },
+          {
+            "type": "Footer",
+            "label": "${data.button_label}",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "op": "${data.op}",
+                "department_id": "${data.department_id}",
+                "service_id": "${data.service_id}",
+                "reference_no": "${form.reference_no}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "BILL_DETAILS",
+      "title": "Bill Details",
+      "terminal": true,
+      "success": true,
+      "data": {
+        "department_id": {
+          "type": "string",
+          "__example__": "electricity"
+        },
+        "service_id": {
+          "type": "string",
+          "__example__": "pay_bill"
+        },
+        "reference_no": {
+          "type": "string",
+          "__example__": "0123456789"
+        },
+        "amount": {
+          "type": "string",
+          "__example__": "1240.00"
+        },
+        "summary": {
+          "type": "string",
+          "__example__": "**Consumer:** R. Kumar\n**Consumer no:** 0123456789\n**Period:** Oct-Nov 2026\n**Amount due:** ₹1,240.00\n**Due date:** 15 Dec 2026"
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "Your bill"
+          },
+          {
+            "type": "TextBody",
+            "markdown": true,
+            "text": "${data.summary}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Tap Proceed to pay. A secure UPI payment request will be sent to this chat."
+          },
+          {
+            "type": "Footer",
+            "label": "Proceed to pay",
+            "on-click-action": {
+              "name": "complete",
+              "payload": {
+                "intent": "pay_bill",
+                "department_id": "${data.department_id}",
+                "service_id": "${data.service_id}",
+                "reference_no": "${data.reference_no}",
+                "amount": "${data.amount}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "GRIEVANCE",
+      "title": "Register Grievance",
+      "data": {
+        "department_id": {
+          "type": "string",
+          "__example__": "municipal"
+        },
+        "service_id": {
+          "type": "string",
+          "__example__": "civic_complaint"
+        },
+        "heading": {
+          "type": "string",
+          "__example__": "Civic complaint"
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "garbage",
+              "title": "Garbage not cleared"
+            },
+            {
+              "id": "streetlight",
+              "title": "Streetlight not working"
+            }
+          ]
+        },
+        "districts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "chennai",
+              "title": "Chennai"
+            },
+            {
+              "id": "coimbatore",
+              "title": "Coimbatore"
+            }
+          ]
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "${data.heading}"
+          },
+          {
+            "type": "Dropdown",
+            "name": "category",
+            "label": "Complaint type",
+            "required": true,
+            "data-source": "${data.categories}"
+          },
+          {
+            "type": "Dropdown",
+            "name": "district",
+            "label": "District",
+            "required": true,
+            "data-source": "${data.districts}"
+          },
+          {
+            "type": "TextInput",
+            "name": "locality",
+            "label": "Ward / locality / landmark",
+            "input-type": "text",
+            "required": true,
+            "max-chars": 80
+          },
+          {
+            "type": "TextArea",
+            "name": "description",
+            "label": "Describe the issue",
+            "required": true,
+            "max-length": 500
+          },
+          {
+            "type": "PhotoPicker",
+            "name": "photos",
+            "label": "Attach a photo (optional)",
+            "photo-source": "camera_gallery",
+            "min-uploaded-photos": 0,
+            "max-uploaded-photos": 1,
+            "max-file-size-kb": 5120
+          },
+          {
+            "type": "Footer",
+            "label": "Submit complaint",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "op": "submit_grievance",
+                "department_id": "${data.department_id}",
+                "service_id": "${data.service_id}",
+                "category": "${form.category}",
+                "district": "${form.district}",
+                "locality": "${form.locality}",
+                "description": "${form.description}",
+                "photos": "${form.photos}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ELIGIBILITY",
+      "title": "Scheme Eligibility",
+      "data": {
+        "department_id": {
+          "type": "string",
+          "__example__": "social_welfare"
+        },
+        "service_id": {
+          "type": "string",
+          "__example__": "eligibility"
+        },
+        "districts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "chennai",
+              "title": "Chennai"
+            }
+          ]
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "Check your eligibility"
+          },
+          {
+            "type": "TextBody",
+            "text": "Answer a few questions to see the welfare schemes you may qualify for."
+          },
+          {
+            "type": "Dropdown",
+            "name": "age_group",
+            "label": "Age group",
+            "required": true,
+            "data-source": [
+              {
+                "id": "below_18",
+                "title": "Below 18"
+              },
+              {
+                "id": "18_25",
+                "title": "18 – 25"
+              },
+              {
+                "id": "26_40",
+                "title": "26 – 40"
+              },
+              {
+                "id": "41_59",
+                "title": "41 – 59"
+              },
+              {
+                "id": "60_plus",
+                "title": "60 and above"
+              }
+            ]
+          },
+          {
+            "type": "RadioButtonsGroup",
+            "name": "gender",
+            "label": "Gender",
+            "required": true,
+            "data-source": [
+              {
+                "id": "female",
+                "title": "Female"
+              },
+              {
+                "id": "male",
+                "title": "Male"
+              },
+              {
+                "id": "transgender",
+                "title": "Transgender"
+              }
+            ]
+          },
+          {
+            "type": "Dropdown",
+            "name": "income",
+            "label": "Annual family income",
+            "required": true,
+            "data-source": [
+              {
+                "id": "below_72k",
+                "title": "Below ₹72,000"
+              },
+              {
+                "id": "72k_2_5l",
+                "title": "₹72,000 – ₹2.5 lakh"
+              },
+              {
+                "id": "2_5l_8l",
+                "title": "₹2.5 – ₹8 lakh"
+              },
+              {
+                "id": "above_8l",
+                "title": "Above ₹8 lakh"
+              }
+            ]
+          },
+          {
+            "type": "Dropdown",
+            "name": "community",
+            "label": "Community",
+            "required": true,
+            "data-source": [
+              {
+                "id": "sc_st",
+                "title": "SC / ST"
+              },
+              {
+                "id": "bc_mbc",
+                "title": "BC / MBC"
+              },
+              {
+                "id": "general",
+                "title": "General"
+              }
+            ]
+          },
+          {
+            "type": "Dropdown",
+            "name": "occupation",
+            "label": "Current status",
+            "required": true,
+            "data-source": [
+              {
+                "id": "student",
+                "title": "Student"
+              },
+              {
+                "id": "farmer",
+                "title": "Farmer"
+              },
+              {
+                "id": "unemployed",
+                "title": "Unemployed"
+              },
+              {
+                "id": "employed",
+                "title": "Employed / self-employed"
+              },
+              {
+                "id": "homemaker",
+                "title": "Homemaker"
+              }
+            ]
+          },
+          {
+            "type": "OptIn",
+            "name": "disability",
+            "label": "I am a person with disability"
+          },
+          {
+            "type": "Dropdown",
+            "name": "district",
+            "label": "District",
+            "required": true,
+            "data-source": "${data.districts}"
+          },
+          {
+            "type": "Footer",
+            "label": "Check eligibility",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "op": "check_eligibility",
+                "department_id": "${data.department_id}",
+                "service_id": "${data.service_id}",
+                "age_group": "${form.age_group}",
+                "gender": "${form.gender}",
+                "income": "${form.income}",
+                "community": "${form.community}",
+                "occupation": "${form.occupation}",
+                "disability": "${form.disability}",
+                "district": "${form.district}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "FAQ_LIST",
+      "title": "FAQs",
+      "data": {
+        "department_id": {
+          "type": "string",
+          "__example__": "electricity"
+        },
+        "department_name": {
+          "type": "string",
+          "__example__": "Electricity Board"
+        },
+        "faqs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "image": {
+                "type": "string"
+              },
+              "alt-text": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "new_conn",
+              "title": "How do I apply for a new connection?"
+            }
+          ]
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextSubheading",
+            "text": "${data.department_name}"
+          },
+          {
+            "type": "RadioButtonsGroup",
+            "name": "faq",
+            "label": "Frequently asked questions",
+            "required": true,
+            "data-source": "${data.faqs}"
+          },
+          {
+            "type": "Footer",
+            "label": "View answer",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "op": "faq_answer",
+                "department_id": "${data.department_id}",
+                "faq_id": "${form.faq}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "FAQ_ANSWER",
+      "title": "FAQ",
+      "terminal": true,
+      "success": true,
+      "data": {
+        "department_id": {
+          "type": "string",
+          "__example__": "electricity"
+        },
+        "question": {
+          "type": "string",
+          "__example__": "How do I apply for a new service connection?"
+        },
+        "answer": {
+          "type": "string",
+          "__example__": "Apply online on the department portal with ID proof and proof of ownership."
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "${data.question}"
+          },
+          {
+            "type": "TextBody",
+            "markdown": true,
+            "text": "${data.answer}"
+          },
+          {
+            "type": "Footer",
+            "label": "Done",
+            "on-click-action": {
+              "name": "complete",
+              "payload": {
+                "intent": "faq_viewed",
+                "department_id": "${data.department_id}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "RESULT",
+      "title": "Result",
+      "terminal": true,
+      "success": true,
+      "data": {
+        "intent": {
+          "type": "string",
+          "__example__": "grievance_registered"
+        },
+        "department_id": {
+          "type": "string",
+          "__example__": "municipal"
+        },
+        "reference": {
+          "type": "string",
+          "__example__": "GRV-MUN-261201-4821"
+        },
+        "heading": {
+          "type": "string",
+          "__example__": "Complaint registered"
+        },
+        "body": {
+          "type": "string",
+          "__example__": "**Ticket no:** GRV-MUN-261201-4821\n**Category:** Garbage not cleared\n**Expected resolution:** within 3 working days"
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "${data.heading}"
+          },
+          {
+            "type": "TextBody",
+            "markdown": true,
+            "text": "${data.body}"
+          },
+          {
+            "type": "Footer",
+            "label": "Done",
+            "on-click-action": {
+              "name": "complete",
+              "payload": {
+                "intent": "${data.intent}",
+                "department_id": "${data.department_id}",
+                "reference": "${data.reference}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
