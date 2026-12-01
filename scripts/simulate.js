@@ -1,9 +1,10 @@
 // End-to-end local test: plays the role of the WhatsApp client, encrypting each
 // request exactly like WhatsApp does, posting it to the running endpoint, and
-// decrypting the reply. Also checks that every response's data matches the
-// fields declared for that screen in flow.json.
+// decrypting the reply. Runs every service in every language and checks that
+// each response matches flow.json and stays within WhatsApp's text limits.
 //
-// Usage: node scripts/generate-keys.js && node server.js &  node scripts/simulate.js
+// Usage: node local-server.js   (in one terminal)
+//        node scripts/simulate.js   (in another)
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
@@ -13,6 +14,7 @@ const root = path.join(__dirname, "..");
 const publicPem = fs.readFileSync(path.join(root, "public.pem"), "utf8");
 const flow = JSON.parse(fs.readFileSync(path.join(root, "flow.json"), "utf8"));
 const PORT = process.env.PORT || 3000;
+const LANGS = ["en", "hi", "gu", "mr"];
 
 function post(body) {
   return new Promise((resolve, reject) => {
@@ -39,8 +41,17 @@ async function call(payload) {
   return JSON.parse(Buffer.concat([d.update(buf.subarray(0, -16)), d.final()]).toString());
 }
 
+// WhatsApp Flows character limits for text that arrives from the endpoint.
+const LIMITS = {
+  input_label: 20, l_category: 20, l_district: 20, l_locality: 20, l_description: 20,
+  l_age: 20, l_income: 20, l_community: 20, l_occupation: 20,
+  list_label: 30, l_gender: 30, button: 35, button_label: 35, l_photo: 80, l_disability: 120,
+  heading: 80, department_name: 80, question: 80,
+};
+const len = (s) => [...String(s)].length;
+
 let failures = 0;
-function check(resp, expectScreen) {
+function check(resp, expectScreen, lang) {
   const screen = flow.screens.find((s) => s.id === resp.screen);
   const problems = [];
   if (expectScreen && resp.screen !== expectScreen) problems.push(`expected ${expectScreen}, got ${resp.screen}`);
@@ -48,8 +59,10 @@ function check(resp, expectScreen) {
   else if (!resp.data.error_message) {
     for (const k of Object.keys(screen.data || {})) if (!(k in resp.data)) problems.push(`missing data.${k}`);
     for (const k of Object.keys(resp.data)) if (!(k in (screen.data || {}))) problems.push(`undeclared data.${k}`);
+    for (const [k, max] of Object.entries(LIMITS)) if (k in resp.data && len(resp.data[k]) > max) problems.push(`${k} too long (${len(resp.data[k])}/${max}): ${resp.data[k]}`);
+    for (const [k, v] of Object.entries(resp.data)) if (Array.isArray(v)) for (const o of v) if (o.title && len(o.title) > 30) problems.push(`${k} option title too long: ${o.title}`);
   }
-  if (problems.length) { failures++; console.log(`  ✗ ${resp.screen}: ${problems.join(", ")}`); }
+  if (problems.length) { failures++; console.log(`  ✗ [${lang}] ${resp.screen}: ${problems.join(", ")}`); }
   return resp;
 }
 
@@ -57,41 +70,44 @@ function check(resp, expectScreen) {
   const ft = "demo-token";
   const ping = await call({ version: "3.0", action: "ping" });
   console.log("ping:", JSON.stringify(ping));
+  const init = check(await call({ version: "3.0", action: "INIT", flow_token: ft }), "LANGUAGE", "-");
+  console.log("INIT →", init.screen);
 
-  const init = check(await call({ version: "3.0", action: "INIT", flow_token: ft }), "DEPARTMENT");
-  console.log(`DEPARTMENT: ${init.data.departments.map((d) => d.title).join(" | ")}`);
+  for (const lang of LANGS) {
+    const x = (screen, data) => call({ version: "3.0", action: "data_exchange", screen, flow_token: ft, data: { lang, ...data } });
+    const deps = check(await x("LANGUAGE", { op: "select_language" }), "DEPARTMENT", lang);
+    console.log(`\n=== ${lang.toUpperCase()} ===  ${deps.data.departments.map((d) => d.title).join(" | ")}`);
+    let count = 0;
 
-  for (const d of init.data.departments) {
-    const svcs = check(await call({ version: "3.0", action: "data_exchange", screen: "DEPARTMENT", flow_token: ft,
-      data: { op: "select_department", department_id: d.id } }), "SERVICES");
-    console.log(`\n== ${svcs.data.department_name} ==`);
-    for (const s of svcs.data.services) {
-      const entry = check(await call({ version: "3.0", action: "data_exchange", screen: "SERVICES", flow_token: ft,
-        data: { op: "select_service", department_id: d.id, service_id: s.id } }));
-      const base = { department_id: d.id, service_id: s.id };
-      let final;
-      if (entry.screen === "LOOKUP") {
-        const bad = await call({ version: "3.0", action: "data_exchange", screen: "LOOKUP", flow_token: ft,
-          data: { op: entry.data.op, ...base, reference_no: "0000" } });
-        if (!bad.data.error_message) { failures++; console.log("  ✗ invalid input did not return error_message"); }
-        final = check(await call({ version: "3.0", action: "data_exchange", screen: "LOOKUP", flow_token: ft,
-          data: { op: entry.data.op, ...base, reference_no: "0123456789" } }), entry.data.op === "fetch_bill" ? "BILL_DETAILS" : "RESULT");
-      } else if (entry.screen === "GRIEVANCE") {
-        final = check(await call({ version: "3.0", action: "data_exchange", screen: "GRIEVANCE", flow_token: ft,
-          data: { op: "submit_grievance", ...base, category: entry.data.categories[0].id, district: "chennai",
-            locality: "Ward 12, Anna Nagar", description: "Issue for demo", photos: [] } }), "RESULT");
-      } else if (entry.screen === "ELIGIBILITY") {
-        final = check(await call({ version: "3.0", action: "data_exchange", screen: "ELIGIBILITY", flow_token: ft,
-          data: { op: "check_eligibility", ...base, age_group: "18_25", gender: "female", income: "below_72k",
-            community: "bc_mbc", occupation: "student", disability: false, district: "madurai" } }), "RESULT");
-      } else if (entry.screen === "FAQ_LIST") {
-        final = check(await call({ version: "3.0", action: "data_exchange", screen: "FAQ_LIST", flow_token: ft,
-          data: { op: "faq_answer", department_id: d.id, faq_id: entry.data.faqs[0].id } }), "FAQ_ANSWER");
+    for (const d of deps.data.departments) {
+      const svcs = check(await x("DEPARTMENT", { op: "select_department", department_id: d.id }), "SERVICES", lang);
+      for (const s of svcs.data.services) {
+        const entry = check(await x("SERVICES", { op: "select_service", department_id: d.id, service_id: s.id }), null, lang);
+        const base = { department_id: d.id, service_id: s.id };
+        let final;
+        if (entry.screen === "LOOKUP") {
+          const bad = await x("LOOKUP", { op: entry.data.op, ...base, reference_no: "0000" });
+          if (!bad.data.error_message) { failures++; console.log(`  ✗ [${lang}] invalid input did not return error_message`); }
+          final = check(await x("LOOKUP", { op: entry.data.op, ...base, reference_no: "0123456789" }),
+            entry.data.op === "fetch_bill" ? "BILL_DETAILS" : "RESULT", lang);
+        } else if (entry.screen === "GRIEVANCE") {
+          final = check(await x("GRIEVANCE", { op: "submit_grievance", ...base, category: entry.data.categories[0].id, district: "delhi",
+            locality: "Sector 14", description: "Issue for demo", photos: [] }), "RESULT", lang);
+        } else if (entry.screen === "ELIGIBILITY") {
+          final = check(await x("ELIGIBILITY", { op: "check_eligibility", ...base, age_group: "18_25", gender: "female", income: "below_1l",
+            community: "obc", occupation: "student", disability: false, district: "jaipur" }), "RESULT", lang);
+        } else if (entry.screen === "FAQ_LIST") {
+          final = check(await x("FAQ_LIST", { op: "faq_answer", department_id: d.id, faq_id: entry.data.faqs[0].id }), "FAQ_ANSWER", lang);
+        }
+        count++;
+        if (d.id === "municipal" || (lang !== "en" && d.id === "social_welfare")) {
+          const first = (final.data.heading || final.data.question || "") + " / " + (final.data.summary || final.data.body || final.data.answer || "").split("\n")[0];
+          console.log(`  ${s.title.padEnd(26)} → ${final.screen.padEnd(12)} ${first}`);
+        }
       }
-      const firstLine = (final.data.summary || final.data.body || final.data.answer || "").split("\n").slice(0, 2).join(" / ");
-      console.log(`  ${s.title.padEnd(28)} ${entry.screen.padEnd(12)} → ${final.screen.padEnd(12)} ${firstLine}`);
     }
+    console.log(`  ${count} services OK`);
   }
-  console.log(failures ? `\n${failures} problem(s) found` : "\nAll flows OK");
+  console.log(failures ? `\n${failures} problem(s) found` : "\nAll flows OK in all languages");
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
