@@ -12,7 +12,8 @@ class FlowEndpointException extends Error {
 
 // Private key comes from the PRIVATE_KEY env var (Vercel) or private.pem (local).
 function getPrivateKey() {
-  if (process.env.PRIVATE_KEY) return process.env.PRIVATE_KEY.replace(/\\n/g, "\n");
+  const envKey = process.env.PRIVATE_KEY || process.env.private_key;
+  if (envKey) return envKey.replace(/\\n/g, "\n");
   const p = process.env.PRIVATE_KEY_PATH || path.join(__dirname, "private.pem");
   if (fs.existsSync(p)) return fs.readFileSync(p, "utf8");
   throw new Error("No private key: set the PRIVATE_KEY environment variable or create private.pem");
