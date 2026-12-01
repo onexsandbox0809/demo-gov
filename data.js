@@ -6,8 +6,8 @@ const fs = require("fs");
 const path = require("path");
 
 const DISTRICTS = [
-  "Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem", "Tirunelveli",
-  "Erode", "Vellore", "Thanjavur", "Kanchipuram", "Tiruppur", "Thoothukudi",
+  "Delhi", "Jaipur", "Gurgaon", "Ahmedabad", "Noida", "Lucknow",
+  "Chandigarh", "Ludhiana", "Dehradun", "Kanpur", "Agra", "Varanasi",
 ].map((d) => ({ id: d.toLowerCase().replace(/[^a-z]/g, "_"), title: d }));
 
 // ---------------------------------------------------------------------------
@@ -92,17 +92,17 @@ const DEPARTMENTS = [
     tagline: "Certificate status and revenue grievances",
     services: [
       { id: "cert_status", type: "status", title: "Certificate Status", meta: "Income, community, nativity",
-        input_label: "Application number", helper: "Enter the application number from your e-Sevai receipt (e.g. RV2026005678)." },
-      { id: "revenue_grievance", type: "grievance", title: "Raise a Grievance", meta: "Delays, patta, land records",
+        input_label: "Application number", helper: "Enter the application number from your Common Service Centre (CSC) receipt (e.g. RV2026005678)." },
+      { id: "revenue_grievance", type: "grievance", title: "Raise a Grievance", meta: "Delays, mutation, land records",
         sla_days: 7,
-        categories: ["Certificate delayed", "Patta transfer issue", "Land record correction", "Encroachment", "Other"] },
+        categories: ["Certificate delayed", "Land mutation issue", "Land record correction", "Encroachment", "Other"] },
       { id: "faq", type: "faq", title: "FAQs", meta: "Fees, timelines, documents" },
     ],
     faqs: [
       { id: "income_cert", q: "How long does an income certificate take?",
-        a: "Usually around 7–15 working days after the application reaches the Village Administrative Officer." },
+        a: "Usually around 7–15 working days after the application reaches the Patwari / Tehsildar office." },
       { id: "cert_fee", q: "What is the fee for a certificate?",
-        a: "A nominal service fee is charged at e-Sevai centres. Check the centre for the current fee." },
+        a: "A nominal service fee is charged at Common Service Centres (CSC). Check the centre for the current fee." },
       { id: "validity", q: "How long is a community certificate valid?",
         a: "A community certificate is generally valid permanently unless cancelled. Income certificates are typically valid for one financial year." },
     ],
@@ -169,7 +169,7 @@ function hash(str) {
   return Math.abs(h);
 }
 
-const SAMPLE_NAMES = ["R. Kumar", "S. Lakshmi", "M. Arun", "P. Meena", "K. Senthil", "A. Fathima", "J. Joseph", "V. Priya"];
+const SAMPLE_NAMES = ["Rajesh Sharma", "Priya Verma", "Amit Gupta", "Neha Singh", "Suresh Yadav", "Anjali Mehta", "Vikram Chauhan", "Pooja Agarwal"];
 const inr = (n) => "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function logoFor(deptId) {
@@ -320,8 +320,8 @@ function fetchStatus(dept, svc, ref, screen) {
     ["Received", "Your application has been received and is awaiting verification."],
     ["Under field verification", "A field officer will verify your details."],
     ["Approved", "Approved. The certificate / benefit will be issued shortly."],
-    ["Issued", "Issued. You can download it from the portal or collect it at the e-Sevai centre."],
-    ["Returned for clarification", "Additional documents are required. Please visit your nearest e-Sevai centre."],
+    ["Issued", "Issued. You can download it from the portal or collect it at your nearest Common Service Centre (CSC)."],
+    ["Returned for clarification", "Additional documents are required. Please visit your nearest Common Service Centre (CSC)."],
   ];
   const [stage, note] = stages[h % stages.length];
   return result("status_checked", dept.id, refClean, "Application status", [
@@ -362,7 +362,7 @@ function checkEligibility(dept, p) {
         "",
         ...matches.map((s) => `• **${s.name}** – ${s.benefit}`),
         "",
-        `District: ${titleOf(DISTRICTS, p.district)}. Final eligibility is confirmed after document verification. Visit your nearest e-Sevai centre or the department portal to apply.`,
+        `District: ${titleOf(DISTRICTS, p.district)}. Final eligibility is confirmed after document verification. Visit your nearest Common Service Centre (CSC) or the department portal to apply.`,
       ].join("\n")
     : "We could not find a matching scheme for your answers. Eligibility rules change from time to time, so please check with your District Social Welfare Office.";
   return result("eligibility_checked", dept.id, matches.map((s) => s.name).join("; ") || "none",
