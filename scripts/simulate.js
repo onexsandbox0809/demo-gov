@@ -44,7 +44,7 @@ async function call(payload) {
 // WhatsApp Flows character limits for text that arrives from the endpoint.
 const LIMITS = {
   input_label: 20, l_category: 20, l_district: 20, l_locality: 20, l_description: 20,
-  l_age: 20, l_income: 20, l_community: 20, l_occupation: 20,
+  l_age: 20, l_marital: 20, l_income: 20, l_community: 20, l_occupation: 20, l_option: 20,
   list_label: 30, l_gender: 30, button: 35, button_label: 35, l_photo: 80, l_disability: 120,
   heading: 80, department_name: 80, question: 80,
 };
@@ -91,17 +91,22 @@ function check(resp, expectScreen, lang) {
           final = check(await x("LOOKUP", { op: entry.data.op, ...base, reference_no: "0123456789" }),
             entry.data.op === "fetch_bill" ? "BILL_DETAILS" : "RESULT", lang);
         } else if (entry.screen === "GRIEVANCE") {
-          final = check(await x("GRIEVANCE", { op: "submit_grievance", ...base, category: entry.data.categories[0].id, district: "delhi",
+          final = check(await x("GRIEVANCE", { op: "submit_grievance", ...base, category: entry.data.categories[0].id, district: "lucknow",
             locality: "Sector 14", description: "Issue for demo", photos: [] }), "RESULT", lang);
         } else if (entry.screen === "ELIGIBILITY") {
-          final = check(await x("ELIGIBILITY", { op: "check_eligibility", ...base, age_group: "18_25", gender: "female", income: "below_1l",
-            community: "obc", occupation: "student", disability: false, district: "jaipur" }), "RESULT", lang);
+          final = check(await x("ELIGIBILITY", { op: "check_eligibility", ...base, age_group: "26_40", gender: "female", marital: "married",
+            income: "below_1l", community: "obc", occupation: d.id === "agriculture" ? "farmer" : d.id === "labour" ? "worker" : "student",
+            disability: false }), "RESULT", lang);
+        } else if (entry.screen === "LOCATE") {
+          final = check(await x("LOCATE", { op: "locate", ...base, district: "lucknow", option: entry.data.options[0].id }), "RESULT", lang);
+        } else if (entry.screen === "INFO") {
+          final = entry;
         } else if (entry.screen === "FAQ_LIST") {
           final = check(await x("FAQ_LIST", { op: "faq_answer", department_id: d.id, faq_id: entry.data.faqs[0].id }), "FAQ_ANSWER", lang);
         }
         count++;
-        if (d.id === "municipal" || (lang !== "en" && d.id === "social_welfare")) {
-          const first = (final.data.heading || final.data.question || "") + " / " + (final.data.summary || final.data.body || final.data.answer || "").split("\n")[0];
+        if ((lang === "en" || lang === "hi") && ["transport", "women_child", "agriculture"].includes(d.id)) {
+          const first = (final.data.heading || final.data.question || "") + " / " + (final.data.summary || final.data.body || final.data.answer || "").split("\n").filter(Boolean)[0];
           console.log(`  ${s.title.padEnd(26)} → ${final.screen.padEnd(12)} ${first}`);
         }
       }
